@@ -188,84 +188,134 @@ app.post("/api/user/history", auth, async (req, res) => {
 });
 
 // ---------------------------------------------------------
+// 🔥 Embed wrapper (браузер грузит плеер напрямую, не через fetch)
+// ---------------------------------------------------------
+function sanitizeId(id) {
+  if (!id || !/^[a-zA-Z0-9_-]+$/.test(String(id))) return null;
+  return String(id);
+}
+
+function sendEmbedWrapper(res, embedUrl) {
+  const html = `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    iframe { width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <iframe
+    src="${embedUrl}"
+    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+    allowfullscreen
+    referrerpolicy="no-referrer"
+  ></iframe>
+</body>
+</html>`;
+
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.send(html);
+}
+
+// ---------------------------------------------------------
 // 🔥 ПРОКСИ ДЛЯ COLLAPS
 // ---------------------------------------------------------
-app.get("/api/proxy/collaps", async (req, res) => {
-  const { id } = req.query;
+app.get("/api/proxy/collaps", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
+  const imdbId = sanitizeId(req.query.imdb);
 
-  if (!id) return res.status(400).json({ error: "Missing TMDB ID" });
-
-  const url = `https://collaps.org/embed/movie/${id}`;
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0",
-        "Accept": "*/*",
-      },
-    });
-
-    const html = await response.text();
-
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(html);
-  } catch (err) {
-    res.status(500).json({ error: "Proxy error", details: err.message });
+  if (!tmdbId && !imdbId) {
+    return res.status(400).json({ error: "Missing TMDB or IMDb ID" });
   }
+
+  const embedUrl = imdbId
+    ? `https://collaps.org/iframe/${imdbId}`
+    : `https://collaps.org/embed/movie/${tmdbId}`;
+
+  sendEmbedWrapper(res, embedUrl);
 });
 
 // ---------------------------------------------------------
-// 🔥 ПРОКСИ ДЛЯ HDVB
+// 🔥 ПРОКСИ ДЛЯ VIDLINK
 // ---------------------------------------------------------
-app.get("/api/proxy/hdvb", async (req, res) => {
-  const { id } = req.query;
+app.get("/api/proxy/vidlink", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
 
-  if (!id) return res.status(400).json({ error: "Missing TMDB ID" });
+  if (!tmdbId) return res.status(400).json({ error: "Missing TMDB ID" });
 
-  const url = `https://hdvb.me/embed/movie/${id}`;
-
-  try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0",
-        "Accept": "*/*",
-      },
-    });
-
-    const html = await response.text();
-
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(html);
-  } catch (err) {
-    res.status(500).json({ error: "Proxy error", details: err.message });
-  }
+  sendEmbedWrapper(res, `https://vidlink.pro/movie/${tmdbId}`);
 });
 
 // ---------------------------------------------------------
-// 🔥 ПРОКСИ ДЛЯ KODIK
+// 🔥 ПРОКСИ ДЛЯ 2EMBED
 // ---------------------------------------------------------
-app.get("/api/proxy/kodik", async (req, res) => {
-  const { id } = req.query;
+app.get("/api/proxy/twoembed", (req, res) => {
+  const imdbId = sanitizeId(req.query.id);
 
-  if (!id) return res.status(400).json({ error: "Missing IMDb ID" });
+  if (!imdbId) return res.status(400).json({ error: "Missing IMDb ID" });
 
-  const url = `https://kodik.info/embed/${id}`;
+  sendEmbedWrapper(res, `https://www.2embed.cc/embed/${imdbId}`);
+});
 
-  try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0",
-        "Accept": "*/*",
-      },
-    });
+// ---------------------------------------------------------
+// 🔥 ПРОКСИ ДЛЯ AUTOEMBED
+// ---------------------------------------------------------
+app.get("/api/proxy/autoembed", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
 
-    const html = await response.text();
+  if (!tmdbId) return res.status(400).json({ error: "Missing TMDB ID" });
 
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(html);
-  } catch (err) {
-    res.status(500).json({ error: "Proxy error", details: err.message });
+  sendEmbedWrapper(res, `https://autoembed.co/movie/tmdb/${tmdbId}`);
+});
+
+// ---------------------------------------------------------
+// 🔥 ПРОКСИ ДЛЯ VIDSRC.NET
+// ---------------------------------------------------------
+app.get("/api/proxy/vidsrcnet", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
+
+  if (!tmdbId) return res.status(400).json({ error: "Missing TMDB ID" });
+
+  sendEmbedWrapper(res, `https://vidsrc.net/embed/movie?tmdb=${tmdbId}`);
+});
+
+// ---------------------------------------------------------
+// 🔥 ПРОКСИ ДЛЯ VIDSRC (legacy)
+// ---------------------------------------------------------
+app.get("/api/proxy/vidsrc", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
+  const imdbId = sanitizeId(req.query.imdb);
+
+  if (!tmdbId && !imdbId) {
+    return res.status(400).json({ error: "Missing TMDB or IMDb ID" });
   }
+
+  sendEmbedWrapper(res, `https://vidsrc.net/embed/movie?tmdb=${tmdbId || imdbId}`);
+});
+
+// ---------------------------------------------------------
+// 🔥 ПРОКСИ ДЛЯ HDVB (legacy, перенаправляет на VidLink)
+// ---------------------------------------------------------
+app.get("/api/proxy/hdvb", (req, res) => {
+  const tmdbId = sanitizeId(req.query.id);
+
+  if (!tmdbId) return res.status(400).json({ error: "Missing TMDB ID" });
+
+  sendEmbedWrapper(res, `https://vidlink.pro/movie/${tmdbId}`);
+});
+
+// ---------------------------------------------------------
+// 🔥 ПРОКСИ ДЛЯ KODIK (legacy, перенаправляет на VidSrc)
+// ---------------------------------------------------------
+app.get("/api/proxy/kodik", (req, res) => {
+  const imdbId = sanitizeId(req.query.id);
+
+  if (!imdbId) return res.status(400).json({ error: "Missing IMDb ID" });
+
+  sendEmbedWrapper(res, `https://www.2embed.cc/embed/${imdbId}`);
 });
 
 // ---------------------------------------------------------

@@ -6,6 +6,7 @@ backend/.env
 frontend/node_modules/
 frontend/.next/
 frontend/.env
+frontend/.env.local
 
 # Logs
 *.log

@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import KinogoPlayer from "@/components/KinogoPlayer";
 
 type Movie = {
   id: number;
@@ -31,8 +32,6 @@ export default function MoviePage({ params }: { params: { id: string } }) {
   const [actors, setActors] = useState<any[]>([]);
   const [similar, setSimilar] = useState<any[]>([]);
   const [isFav, setIsFav] = useState(false);
-
-  const [activePlayer, setActivePlayer] = useState("collaps");
 
   const API = process.env.NEXT_PUBLIC_API || "";
 
@@ -122,13 +121,6 @@ export default function MoviePage({ params }: { params: { id: string } }) {
     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
     : "/no-poster.jpg";
 
-  // ⭐ Плееры
-  const players = {
-    collaps: `${API}/api/proxy/collaps?id=${movie.id}`,
-    hdvb: `${API}/api/proxy/hdvb?id=${movie.id}`,
-    kodik: movie.imdb_id ? `${API}/api/proxy/kodik?id=${movie.imdb_id}` : null,
-  };
-
   return (
     <div className="p-4 text-white max-w-5xl mx-auto">
       <button
@@ -215,55 +207,7 @@ export default function MoviePage({ params }: { params: { id: string } }) {
         </div>
       </div>
 
-      {/* ⭐ Плееры */}
-      <div className="mt-10">
-        <h2 className="text-xl font-semibold mb-3">Смотреть онлайн</h2>
-
-        <div className="flex gap-3 mb-4">
-          <button
-            onClick={() => setActivePlayer("collaps")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-              activePlayer === "collaps"
-                ? "bg-pink-600 text-white"
-                : "bg-white/10 text-gray-300 hover:bg-white/20"
-            }`}
-          >
-            Плеер 1
-          </button>
-
-          <button
-            onClick={() => setActivePlayer("hdvb")}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-              activePlayer === "hdvb"
-                ? "bg-pink-600 text-white"
-                : "bg-white/10 text-gray-300 hover:bg-white/20"
-            }`}
-          >
-            Плеер 2
-          </button>
-
-          {players.kodik && (
-            <button
-              onClick={() => setActivePlayer("kodik")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                activePlayer === "kodik"
-                  ? "bg-pink-600 text-white"
-                  : "bg-white/10 text-gray-300 hover:bg-white/20"
-              }`}
-            >
-              Плеер 3
-            </button>
-          )}
-        </div>
-
-        <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden">
-          <iframe
-            src={players[activePlayer] || ""}
-            allowFullScreen
-            className="w-full h-full border-0"
-          ></iframe>
-        </div>
-      </div>
+      <KinogoPlayer tmdbId={movie.id} imdbId={movie.imdb_id} />
 
       {/* ⭐ Похожие фильмы */}
       <div className="mt-10">
